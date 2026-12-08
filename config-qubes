@@ -1,9 +1,9 @@
-## Qubes specific config settings for Dom0 (Asus ROG SCAR 17 / Ryzen 5900HX).
+## Qubes specific config settings for Dom0.
 ##
 ## Lines starting with ## are comments.
 
 ################################################################################
-## Базовые экспертные опции и сжатие XZ
+## Базовые экспертные опции и сжатие ZSTD
 ################################################################################
 
 CONFIG_EXPERT=y
@@ -12,26 +12,39 @@ CONFIG_EXPERT=y
 # CONFIG_KERNEL_XZ is not set
 CONFIG_KERNEL_ZSTD=y
 
+# Конфиг сохраняется в /boot/config-*, но не светим его и заголовки в /proc
 CONFIG_IKCONFIG=y
-CONFIG_IKCONFIG_PROC=y
+# CONFIG_IKCONFIG_PROC is not set
+# CONFIG_IKHEADERS is not set
+# CONFIG_KALLSYMS_ALL is not set
 
 ################################################################################
-## Защита ядра Qubes OS (Базовый Hardening)
+## Защита ядра Qubes OS (Базовый и расширенный Hardening для 7.3.x)
 ################################################################################
 
 CONFIG_GCC_PLUGINS=y
 CONFIG_GCC_PLUGIN_LATENT_ENTROPY=y
 CONFIG_INIT_STACK_ALL_ZERO=y
+CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT=y
+CONFIG_SHUFFLE_PAGE_ALLOCATOR=y
 
 CONFIG_ARCH_MMAP_RND_BITS=32
 CONFIG_ARCH_MMAP_RND_COMPAT_BITS=16
 
+# Полное отключение kexec (включая kexec_file_load, handover и liveupdate)
 # CONFIG_KEXEC is not set
+# CONFIG_KEXEC_FILE is not set
+# CONFIG_KEXEC_HANDOVER is not set
+# CONFIG_LIVEUPDATE is not set
 # CONFIG_CRASH_DUMP is not set
+# CONFIG_CRASH_RESERVE is not set
 
 CONFIG_LEGACY_VSYSCALL_NONE=y
 CONFIG_SECURITY_DMESG_RESTRICT=y
 CONFIG_INTEL_IOMMU_DEFAULT_ON=y
+CONFIG_IOMMU_DEFAULT_DMA_STRICT=y
+# CONFIG_IOMMU_DEFAULT_DMA_LAZY is not set
+CONFIG_EFI_DISABLE_PCI_DMA=y
 
 # CONFIG_PROC_KCORE is not set
 
@@ -44,21 +57,47 @@ CONFIG_PANIC_TIMEOUT=-1
 CONFIG_SCHED_STACK_END_CHECK=y
 CONFIG_IO_STRICT_DEVMEM=y
 CONFIG_SECURITY_YAMA=y
+CONFIG_DEBUG_CREDENTIALS=y
+
+# Затирание стека ядра при возврате из каждого системного вызова (6.17–7.3+)
+CONFIG_KSTACK_ERASE=y
+# CONFIG_KSTACK_ERASE_METRICS is not set
+# CONFIG_KSTACK_ERASE_RUNTIME_DISABLE is not set
+
+# Запечатывание vDSO/vvar (mseal) + отключение CRIU
+CONFIG_MSEAL_SYSTEM_MAPPINGS=y
+# CONFIG_CHECKPOINT_RESTORE is not set
+
+# Запрет записи в RO-память процессов через /proc/$pid/mem
+CONFIG_PROC_MEM_NO_FORCE=y
+# CONFIG_PROC_MEM_ALWAYS_FORCE is not set
+
+# Принудительная проверка криптоподписи (ML-DSA-87) всех модулей ядра
+CONFIG_MODULE_SIG_FORCE=y
+
+# Блокировка автоподгрузки устаревших line discipline TTY
+# CONFIG_LDISC_AUTOLOAD is not set
+
+# Проверка W^X таблиц страниц при загрузке (0% оверхеда)
+CONFIG_DEBUG_WX=y
+
+# Закрываем debugfs по умолчанию и вырезаем ядерный отладчик KGDB
+CONFIG_DEBUG_FS_ALLOW_NONE=y
+# CONFIG_DEBUG_FS_ALLOW_ALL is not set
+# CONFIG_KGDB is not set
 
 # CONFIG_HIBERNATION is not set
 
 CONFIG_STACKPROTECTOR=y
 CONFIG_STACKPROTECTOR_STRONG=y
 
-# CONFIG_DEFAULT_SECURITY_SELINUX is not set
+# Чистый стек LSM без неактивных/конфликтующих модулей (LoadPin в dom0 ломает dracut)
+# CONFIG_SECURITY_SELINUX is not set
+# CONFIG_SECURITY_APPARMOR is not set
 CONFIG_DEFAULT_SECURITY_DAC=y
-CONFIG_LSM="landlock,yama,loadpin,safesetid,integrity"
+CONFIG_LSM="landlock,yama,integrity"
 
 CONFIG_PARAVIRT_SPINLOCKS=y
-
-# CONFIG_DEBUG_WX is not set
-
-CONFIG_SECURITY_APPARMOR=y
 
 ################################################################################
 ## USB-драйверы модулями (Критично для перехвата в sys-usb до загрузки в Dom0)
@@ -96,7 +135,7 @@ CONFIG_PHYSICAL_ALIGN=0x200000
 # CONFIG_DRM_ACCEL_AMDXDNA is not set
 
 ################################################################################
-## Настройки
+## Настройки платформы (Asus ROG SCAR 17 / AMD Ryzen 5900HX)
 ################################################################################
 
 # 1. PCIe Hotplug (Необходим для сна dGPU D3cold и док-станций)
@@ -140,7 +179,7 @@ CONFIG_RESET_ATTACK_MITIGATION=y
 
 # 4. Контроль целостности таблиц страниц памяти (Double Mapping / Use-After-Free)
 CONFIG_PAGE_TABLE_CHECK=y
-CONFIG_PAGE_TABLE_CHECK_ENFORCE=y
+CONFIG_PAGE_TABLE_CHECK_ENFORCED=y
 
 # 5. Проверка целостности очередей и списков ядра
 CONFIG_DEBUG_LIST=y
@@ -177,8 +216,18 @@ CONFIG_MITIGATION_IBPB_ENTRY=y
 # CONFIG_MEDIA_SUPPORT is not set
 
 ################################################################################
-## ВЫРЕЗАЕМ ОПАСНЫЙ СЕТЕВОЙ КОД И ФАЙЛОВЫЕ СИСТЕМЫ (В Dom0 сети нет)
+## ВЫРЕЗАЕМ ОПАСНЫЙ СЕТЕВОЙ/КРИПТО-КОД, KVM И ЛИШНИЕ СТЕКИ (В Dom0 не нужны)
 ################################################################################
+
+# Вырезаем устаревший AF_ALG из ядра полностью
+# CONFIG_CRYPTO_USER_API is not set
+# CONFIG_CRYPTO_USER_API_HASH is not set
+# CONFIG_CRYPTO_USER_API_SKCIPHER is not set
+# CONFIG_CRYPTO_USER_API_RNG is not set
+# CONFIG_CRYPTO_USER_API_AEAD is not set
+
+# KVM в Dom0 под Xen не используется
+# CONFIG_VIRTUALIZATION is not set
 
 # Сетевые файловые системы
 # CONFIG_CIFS is not set
@@ -198,7 +247,16 @@ CONFIG_MITIGATION_IBPB_ENTRY=y
 # CONFIG_NF_NAT_SIP is not set
 # CONFIG_NF_NAT_TFTP is not set
 
-# Неиспользуемые сетевые стеки
+# Неиспользуемые сетевые стеки и шины
+# CONFIG_BT is not set
+# CONFIG_FIREWIRE is not set
+# CONFIG_VSOCKETS is not set
+# CONFIG_MCTP is not set
+# CONFIG_TIPC is not set
+# CONFIG_RDS is not set
+# CONFIG_OPENVSWITCH is not set
+# CONFIG_L2TP is not set
+# CONFIG_IP_VS is not set
 # CONFIG_AF_RXRPC is not set
 # CONFIG_SMC is not set
 # CONFIG_BINFMT_MISC is not set
@@ -256,7 +314,7 @@ CONFIG_MITIGATION_IBPB_ENTRY=y
 # CONFIG_HPFS_FS is not set
 
 ################################################################################
-## ВЫРЕЗАЕМ APPLE И ЧУЖИЕ 
+## ВЫРЕЗАЕМ APPLE И ЧУЖИЕ ПЛАТФОРМЫ
 ################################################################################
 
 # Драйверы железа Apple
