@@ -347,3 +347,29 @@ CONFIG_MITIGATION_IBPB_ENTRY=y
 # CONFIG_USB_TRANCEVIBRATOR is not set
 # CONFIG_USB_EMI62 is not set
 # CONFIG_USB_EMI26 is not set
+################################################################################
+## Оптимизация и Hardening под Zram-Live (zstd)
+################################################################################
+
+# Вшиваем zram в ядро и ставим zstd компрессором по умолчанию
+CONFIG_ZRAM=y
+CONFIG_ZRAM_BACKEND_ZSTD=y
+CONFIG_ZRAM_BACKEND_LZ4=y
+CONFIG_ZRAM_DEF_COMP_ZSTD=y
+# CONFIG_ZRAM_DEF_COMP_LZORLE is not set
+CONFIG_ZRAM_DEF_COMP="zstd"
+
+# Вырезаем сброс страниц на диск, перепаковку и неиспользуемые компрессоры
+# CONFIG_ZRAM_WRITEBACK is not set
+# CONFIG_ZRAM_MULTI_COMP is not set
+# CONFIG_ZRAM_BACKEND_DEFLATE is not set
+# CONFIG_ZRAM_BACKEND_842 is not set
+# CONFIG_ZRAM_BACKEND_LZ4HC is not set
+# CONFIG_ZRAM_BACKEND_LZO is not set
+# CONFIG_ZRAM_TRACK_ENTRY_ACTIME is not set
+# CONFIG_ZRAM_MEMORY_TRACKING is not set
+# CONFIG_ZSMALLOC_STAT is not set
+
+# Отключаем zswap и старый драйвер /dev/ram*
+# CONFIG_ZSWAP is not set
+# CONFIG_BLK_DEV_RAM is not set
